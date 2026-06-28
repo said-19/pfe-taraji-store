@@ -38,8 +38,6 @@ type FormOptions = {
   collections: { slug: string; name: string }[];
 };
 
-type ProductIndexRow = { sku: string; title: string };
-
 export default function AdminPromosPage() {
   const [list, setList] = useState<PromoRow[]>([]);
   const [formOptions, setFormOptions] = useState<FormOptions | null>(null);

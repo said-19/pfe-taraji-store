@@ -24,6 +24,7 @@ import {
   adminPageLead,
   adminPageTitle,
   adminPrimaryButtonClass,
+  adminPrimaryButtonClassSm,
   adminSearchSection,
   adminSectionTitle,
   adminTextareaClass,

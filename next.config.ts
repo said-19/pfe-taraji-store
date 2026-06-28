@@ -17,7 +17,8 @@ const nextConfig: NextConfig = {
   webpack: (config, { dev, isServer }) => {
     if (dev && isServer && Array.isArray(config.plugins)) {
       config.plugins = config.plugins.filter(
-        (plugin) => plugin?.constructor?.name !== "NextTypesPlugin",
+        (plugin: { constructor?: { name?: string } }) =>
+          plugin?.constructor?.name !== "NextTypesPlugin",
       );
     }
     return config;
