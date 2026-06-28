@@ -1,0 +1,184 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0b;
+  --taraji-gold: #d4af37;
+  --taraji-gold-dim: #b8943f;
+  --taraji-red: #b91c1c;
+  --taraji-black: #0c0c0e;
+  --surface: #ffffff;
+  --surface-muted: #f4f4f5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-taraji-gold: var(--taraji-gold);
+  --color-taraji-gold-dim: var(--taraji-gold-dim);
+  --color-taraji-red: var(--taraji-red);
+}
+
+/* Boutique publique : thème clair (header noir séparé). */
+
+body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Titres rayons (catalogue, collections) */
+.font-taraji-display {
+  font-family: var(--font-bebas-neue), "Arial Narrow", Impact, system-ui, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+/* Pastilles / filtres catalogue (tailles, couleurs, champs) */
+.font-catalog-filters {
+  font-family: var(--font-jakarta), var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Navigation par rayons — pastilles catalogue (lisibilité, pas d’all-caps forcé) */
+.font-catalog-tags {
+  font-family: var(--font-jakarta), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+html {
+  height: 100%;
+  scroll-behavior: smooth;
+}
+
+/* Fond grain très léger sur le hero (accueil) */
+.home-hero-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+.est-marquee-wrap {
+  overflow: hidden;
+}
+
+.est-marquee-inner {
+  display: flex;
+  width: max-content;
+  animation: est-marquee 32s linear infinite;
+}
+
+.est-marquee-inner > span {
+  display: flex;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@keyframes est-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.45s ease-out both;
+}
+
+.est-taraji-ticker-wrap {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+.est-taraji-ticker-track {
+  animation: est-taraji-ticker 56s linear infinite;
+}
+
+@keyframes est-taraji-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .est-taraji-ticker-track {
+    animation: none;
+    justify-content: center;
+    width: 100% !important;
+    transform: none !important;
+  }
+
+  .est-marquee-inner {
+    animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .animate-fade-in {
+    animation: none;
+  }
+
+  .est-gallery-marquee-track {
+    animation: none;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100% !important;
+    transform: none !important;
+  }
+}
+
+/* Carrousel images (Downloads) — défilement sans flèches */
+.est-gallery-marquee-wrap {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.est-gallery-marquee-track {
+  width: max-content;
+  animation: est-gallery-marquee 48s linear infinite;
+}
+
+@keyframes est-gallery-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* Footer : message Taraji — alternance rouge / or (EST) */
+.footer-taraji-line {
+  animation: taraji-footer-color 3.2s ease-in-out infinite;
+}
+
+@keyframes taraji-footer-color {
+  0%,
+  100% {
+    color: #fbbf24;
+    text-shadow: 0 0 40px rgba(251, 191, 36, 0.25);
+  }
+  50% {
+    color: #ef4444;
+    text-shadow: 0 0 40px rgba(239, 68, 68, 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-taraji-line {
+    animation: none;
+    color: #fbbf24;
+  }
+}
