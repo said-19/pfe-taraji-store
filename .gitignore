@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.local
+data/faiss.index
+data/metadata.json
+data/index_manifest.json
+data/models/
+*.log
+.pytest_cache/
+.mypy_cache/
