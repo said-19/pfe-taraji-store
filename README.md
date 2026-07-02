@@ -76,10 +76,11 @@ backend/
 │   ├── seed-admin.ts   # Création compte admin
 │   └── inject-color-variations.mjs
 ├── test/               # Tests e2e
-├── docker-compose.yml  # MongoDB local
 ├── .env.example
 └── package.json
 ```
+
+> **Docker Compose** : fichier à la racine du monorepo (`../docker-compose.yml`).
 
 ## Prérequis
 
@@ -133,7 +134,8 @@ MongoDB ne utilise pas de migrations SQL classiques dans ce projet. Les schémas
 
 - **Données initiales** : import catalogue via scripts internes / seed admin
 - **Compte admin** : `npm run seed:admin`
-- **MongoDB local** : `npm run mongo:up` (Docker Compose)
+- **MongoDB local** : `npm run mongo:up` (Compose racine : MongoDB seul)
+- **Stack complète** (backend + frontend + flask) : `npm run stack:up` depuis `backend/`, ou `docker compose --profile app up -d --build` à la racine du monorepo
 
 ## Commandes disponibles
 
@@ -149,8 +151,10 @@ MongoDB ne utilise pas de migrations SQL classiques dans ce projet. Les schémas
 | `npm run test` | Tests unitaires |
 | `npm run test:e2e` | Tests end-to-end |
 | `npm run test:cov` | Couverture de tests |
-| `npm run mongo:up` | Démarre MongoDB (Docker) |
-| `npm run mongo:down` | Arrête MongoDB |
+| `npm run mongo:up` | Démarre MongoDB (`../docker-compose.yml`) |
+| `npm run mongo:down` | Arrête le conteneur MongoDB |
+| `npm run stack:up` | Stack complète (build + démarrage) |
+| `npm run stack:down` | Arrête la stack complète |
 | `npm run seed:admin` | Crée / met à jour le compte admin |
 
 ## Documentation API (Postman)

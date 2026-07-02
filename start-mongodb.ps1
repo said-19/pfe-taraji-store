@@ -15,7 +15,7 @@ if (Get-Command docker -ErrorAction SilentlyContinue) {
   Write-Host "Demarrage MongoDB (Docker)..." -ForegroundColor Cyan
   Push-Location $PSScriptRoot
   try {
-    docker compose up -d
+    docker compose -f ../docker-compose.yml up -d mongodb
   } finally {
     Pop-Location
   }
