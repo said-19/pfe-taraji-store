@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminImageUpload } from "../../../components/admin-image-upload";
+import { AdminConfirmDialog } from "../../../components/admin-confirm-dialog";
 import {
   adminDelete,
   adminGet,
@@ -613,39 +614,14 @@ export default function AdminCollectionsPage() {
         onSaved={() => load()}
       />
 
-      {deleteId ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/50"
-            aria-label="Annuler"
-            onClick={() => setDeleteId(null)}
-          />
-          <div className={`relative ${adminCard} max-w-sm p-5`}>
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Supprimer cette collection ?</h2>
-            <p className="mt-2 text-xs text-zinc-600 dark:text-zinc-400">
-              La page collection disparaîtra du site. Les produits ne sont pas supprimés.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-600"
-                onClick={() => setDeleteId(null)}
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                disabled={busy === deleteId}
-                className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                onClick={() => void confirmDelete()}
-              >
-                Supprimer
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <AdminConfirmDialog
+        open={Boolean(deleteId)}
+        title="Supprimer cette collection ?"
+        description="La page collection disparaîtra du site. Les produits ne sont pas supprimés."
+        busy={busy === deleteId}
+        onCancel={() => setDeleteId(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

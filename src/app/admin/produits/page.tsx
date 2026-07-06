@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { adminDelete, adminGet, adminPatch, adminPost } from "../../../lib/admin-api";
 import { adminIconButtonDelete, adminPageHeader, adminPageLead, adminPageTitle, adminPrimaryButtonClass, adminPrimaryButtonClassSm } from "../../../lib/admin-ui";
+import { AdminConfirmDialog } from "../../../components/admin-confirm-dialog";
 import { AdminImageUpload } from "../../../components/admin-image-upload";
 import {
   hasValidCatalogPlayers,
@@ -1626,6 +1627,7 @@ export default function AdminProductsPage() {
   const [editSku, setEditSku] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteSku, setDeleteSku] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const load = useCallback(() => {
     void adminGet<unknown[]>("/admin/products/index")
@@ -1696,12 +1698,15 @@ export default function AdminProductsPage() {
 
   const confirmDelete = async () => {
     if (!deleteSku) return;
+    setDeleteBusy(true);
     try {
       await adminDelete<{ ok: boolean }>(`/admin/products/${encodeURIComponent(deleteSku)}`);
       setRows((prev) => prev.filter((r) => r.sku !== deleteSku));
       setDeleteSku(null);
     } catch {
       window.alert("Suppression impossible.");
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -1866,37 +1871,18 @@ export default function AdminProductsPage() {
         onSaved={() => void load()}
       />
 
-      {deleteSku ? (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/50"
-            aria-label="Annuler"
-            onClick={() => setDeleteSku(null)}
-          />
-          <div className="relative max-w-sm rounded-xl border border-zinc-200 bg-white p-4 shadow-xl dark:border-zinc-600 dark:bg-zinc-900">
-            <p className="text-sm font-semibold text-zinc-900 dark:text-white">Supprimer ce produit ?</p>
-            <p className="mt-1 font-mono text-xs text-amber-800 dark:text-amber-400">{deleteSku}</p>
-            <p className="mt-2 text-xs text-red-700 dark:text-red-300">Action irréversible en base MongoDB.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteSku(null)}
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-600"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => void confirmDelete()}
-                className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white"
-              >
-                Supprimer
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <AdminConfirmDialog
+        open={Boolean(deleteSku)}
+        title="Supprimer ce produit ?"
+        description={
+          deleteSku ? (
+            <p className="font-mono text-amber-800 dark:text-amber-400">{deleteSku}</p>
+          ) : null
+        }
+        busy={deleteBusy}
+        onCancel={() => setDeleteSku(null)}
+        onConfirm={() => void confirmDelete()}
+      />
     </div>
   );
 }

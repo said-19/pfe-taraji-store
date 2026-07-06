@@ -59,6 +59,14 @@ export const adminPrimaryButtonClassSm = tarajiCtaClass("sm");
 /** Bouton secondaire admin (+ catégorie, actions légères). */
 export const adminOutlineButtonClass = tarajiCtaOutlineClass;
 
+/** Annuler — modale de confirmation (aligné design admin). */
+export const adminModalCancelButtonClass =
+  "rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-900 transition hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800";
+
+/** Supprimer — modale de confirmation danger. */
+export const adminModalDangerButtonClass =
+  "rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50";
+
 /** Bouton icône — base. */
 export const adminIconButtonBase =
   "inline-flex items-center justify-center rounded-md p-1.5 transition disabled:opacity-50";

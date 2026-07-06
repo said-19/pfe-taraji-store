@@ -19,19 +19,22 @@ type ChatMessage = {
 };
 
 const QUICK_PROMPTS_GUEST = [
-  "Je cherche un maillot enfant",
-  "Quelles sont les meilleures promos ?",
-  "Délais et frais de livraison",
-  "Idée cadeau pour un fan de l'EST",
+  "Maillot domicile taille M",
+  "Promos survêtements",
+  "Délais de livraison",
+  "Cadeau fan de l'EST",
 ];
 
-const PRODUCT_REPLY_INTRO = "Bonjour cher supporter,\n\nVoici notre sélection :";
+const EMPTY_CATALOG_REPLY =
+  "Aucun article ne correspond à votre recherche. Essayez un autre mot-clé, une catégorie ou un budget plus élevé.";
+
+const PRODUCT_REPLY_INTRO = "Voici les articles les plus proches de votre recherche :";
 
 const QUICK_PROMPTS_AUTH = [
-  "Recommande-moi selon mes achats",
-  "Win el commande mte3i",
-  "Fama promo 3al survet taraji ?",
-  "Nheb tricou domicile taille L",
+  "Maillot domicile taille L",
+  "Promos sur les survêtements",
+  "Produits enfants ESS",
+  "Accessoires moins de 50 TND",
 ];
 
 function newId() {
@@ -135,8 +138,8 @@ export function TarajiChatWidget() {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const welcomeText = user
-    ? `Yalla ${user.firstName || ""} ! Je connais vos achats et votre wishlist — demandez-moi des recommandations, le suivi de commande, les promos ou un produit précis.`
-    : "Yalla ! Je suis l'assistant Taraji Store : produits, promos, livraison. Connectez-vous pour des recommandations personnalisées et le suivi de commande.";
+    ? `Salut ${user.firstName || ""} ! Décrivez un produit, une catégorie ou un budget — je cherche dans le catalogue Taraji et vous propose les fiches les plus proches. Pour le suivi de commande, consultez votre espace client.`
+    : "Bienvenue ! Indiquez ce que vous cherchez (article, taille, promo…) — je parcours le catalogue et affiche les produits correspondants. Connectez-vous pour gérer vos commandes.";
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -191,15 +194,17 @@ export function TarajiChatWidget() {
         setMessages((prev) => {
           const hasProducts = Boolean(res.products?.length);
           const hasReply = Boolean(res.reply?.trim());
-          if (!hasProducts && !hasReply) {
-            return prev;
-          }
+          const content = hasProducts
+            ? PRODUCT_REPLY_INTRO
+            : hasReply
+              ? res.reply!
+              : EMPTY_CATALOG_REPLY;
           return [
             ...prev,
             {
               id: newId(),
               role: "assistant",
-              content: hasProducts ? PRODUCT_REPLY_INTRO : (res.reply ?? ""),
+              content,
               products: res.products,
               mode: res.mode,
             },
@@ -217,7 +222,7 @@ export function TarajiChatWidget() {
             id: newId(),
             role: "assistant",
             content:
-              "Désolé, je ne peux pas répondre pour le moment. Réessayez dans un instant ou parcourez le catalogue.",
+              "Je n’ai pas pu traiter votre demande pour le moment. Reformulez avec un nom de produit ou une catégorie, ou parcourez le catalogue.",
           },
         ]);
       } finally {

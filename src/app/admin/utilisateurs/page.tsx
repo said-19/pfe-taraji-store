@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { adminDelete, adminGet, adminPost } from "../../../lib/admin-api";
 import { AdminDeleteButton } from "../../../lib/admin-icons";
+import { AdminConfirmDialog } from "../../../components/admin-confirm-dialog";
 import {
   adminCard,
   adminFieldLabel,
@@ -31,6 +32,10 @@ export default function AdminUsersPage() {
   const [err, setErr] = useState<string | null>(null);
   const [newAdmin, setNewAdmin] = useState({ email: "", password: "", firstName: "", lastName: "" });
   const [busy, setBusy] = useState<string | null>(null);
+  const [deleteUser, setDeleteUser] = useState<{
+    id: string;
+    kind: "admin" | "client";
+  } | null>(null);
 
   const load = useCallback(() => {
     void adminGet<Row[]>("/admin/users")
@@ -154,14 +159,7 @@ export default function AdminUsersPage() {
                   <AdminDeleteButton
                     disabled={busy === u._id}
                     title="Supprimer définitivement"
-                    onClick={() => {
-                      if (!confirm("Supprimer définitivement ce compte ?")) return;
-                      setBusy(u._id);
-                      void adminDelete(`/admin/users/${encodeURIComponent(u._id)}`)
-                        .then(() => load())
-                        .catch((e2) => setErr(e2 instanceof Error ? e2.message : "Erreur"))
-                        .finally(() => setBusy(null));
-                    }}
+                    onClick={() => setDeleteUser({ id: u._id, kind: "admin" })}
                   />
                 </span>
               </li>
@@ -189,20 +187,36 @@ export default function AdminUsersPage() {
                   <AdminDeleteButton
                     disabled={busy === u._id}
                     title="Supprimer le compte client"
-                    onClick={() => {
-                      if (!confirm("Supprimer ce compte client ?")) return;
-                      setBusy(u._id);
-                      void adminDelete(`/admin/users/${encodeURIComponent(u._id)}`)
-                        .then(() => load())
-                        .catch((e2) => setErr(e2 instanceof Error ? e2.message : "Erreur"))
-                        .finally(() => setBusy(null));
-                    }}
+                    onClick={() => setDeleteUser({ id: u._id, kind: "client" })}
                   />
                 </span>
               </li>
             ))}
         </ul>
       </section>
+
+      <AdminConfirmDialog
+        open={Boolean(deleteUser)}
+        title={
+          deleteUser?.kind === "admin"
+            ? "Supprimer ce compte administrateur ?"
+            : "Supprimer ce compte client ?"
+        }
+        description="Cette action est définitive. Le compte et ses données associées seront supprimés."
+        busy={Boolean(deleteUser && busy === deleteUser.id)}
+        onCancel={() => setDeleteUser(null)}
+        onConfirm={() => {
+          if (!deleteUser) return;
+          setBusy(deleteUser.id);
+          void adminDelete(`/admin/users/${encodeURIComponent(deleteUser.id)}`)
+            .then(() => {
+              setDeleteUser(null);
+              load();
+            })
+            .catch((e2) => setErr(e2 instanceof Error ? e2.message : "Erreur"))
+            .finally(() => setBusy(null));
+        }}
+      />
     </div>
   );
 }

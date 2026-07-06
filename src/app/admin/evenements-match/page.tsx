@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminImageUpload } from "../../../components/admin-image-upload";
+import { AdminConfirmDialog } from "../../../components/admin-confirm-dialog";
 import { MatchEventLeaderboard } from "../../../components/match-event-leaderboard";
 import {
   adminDelete,
@@ -113,6 +114,8 @@ export default function AdminMatchEventsPage() {
   const [leaders, setLeaders] = useState<MatchEventLeaderRow[]>([]);
   const [leaderEvent, setLeaderEvent] = useState<MatchEvent | null>(null);
   const [listQuery, setListQuery] = useState("");
+  const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [homeBlockOrder, setHomeBlockOrder] = useState<string[]>([]);
   const [heroTitleById, setHeroTitleById] = useState<Map<string, string>>(new Map());
 
@@ -510,12 +513,7 @@ export default function AdminMatchEventsPage() {
                         >
                           <IconEye />
                         </Link>
-                        <AdminDeleteButton
-                          onClick={() => {
-                            if (!window.confirm("Supprimer cet événement ?")) return;
-                            void adminDelete(`/admin/match-events/${row._id}`).then(load);
-                          }}
-                        />
+                        <AdminDeleteButton onClick={() => setDeleteEventId(row._id)} />
                       </div>
                     </td>
                   </tr>
@@ -549,6 +547,25 @@ export default function AdminMatchEventsPage() {
           </div>
         </section>
       ) : null}
+
+      <AdminConfirmDialog
+        open={Boolean(deleteEventId)}
+        title="Supprimer cet événement ?"
+        description="La boutique match et les données associées seront retirées du site."
+        busy={deleteBusy}
+        onCancel={() => setDeleteEventId(null)}
+        onConfirm={() => {
+          if (!deleteEventId) return;
+          setDeleteBusy(true);
+          void adminDelete(`/admin/match-events/${deleteEventId}`)
+            .then(() => {
+              setDeleteEventId(null);
+              load();
+            })
+            .catch(() => setErr("Suppression impossible."))
+            .finally(() => setDeleteBusy(false));
+        }}
+      />
     </div>
   );
 }

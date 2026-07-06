@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminDelete, adminGet, adminPatch, adminPost } from "../../../lib/admin-api";
 import { fetchProductsMenu, type MenuCategory } from "../../../lib/products-api";
 import { AdminDeleteButton, AdminEditButton } from "../../../lib/admin-icons";
+import { AdminConfirmDialog } from "../../../components/admin-confirm-dialog";
 import {
   adminCard,
   adminFieldLabel,
@@ -44,6 +45,8 @@ export default function AdminPromosPage() {
   const [products, setProducts] = useState<ProductIndexRow[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deletePromoId, setDeletePromoId] = useState<string | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
   const [scope, setScope] = useState<PromoScope>("product");
   const [productQuery, setProductQuery] = useState("");
@@ -607,19 +610,7 @@ export default function AdminPromosPage() {
                     <td className="px-1 py-1">
                       <div className="flex items-center justify-center gap-0.5">
                         <AdminEditButton onClick={() => startEdit(p)} />
-                        <AdminDeleteButton
-                          onClick={() => {
-                            if (
-                              !confirm(
-                                "Supprimer cette promotion ? Les prix affichés seront recalculés sans cette réduction.",
-                              )
-                            )
-                              return;
-                            void adminDelete(`/admin/promos/${encodeURIComponent(p._id)}`)
-                              .then(() => load())
-                              .catch(() => setErr("Suppression impossible."));
-                          }}
-                        />
+                        <AdminDeleteButton onClick={() => setDeletePromoId(p._id)} />
                       </div>
                     </td>
                   </tr>
@@ -629,6 +620,25 @@ export default function AdminPromosPage() {
           </table>
         </div>
       </section>
+
+      <AdminConfirmDialog
+        open={Boolean(deletePromoId)}
+        title="Supprimer cette promotion ?"
+        description="Les prix affichés seront recalculés sans cette réduction."
+        busy={deleteBusy}
+        onCancel={() => setDeletePromoId(null)}
+        onConfirm={() => {
+          if (!deletePromoId) return;
+          setDeleteBusy(true);
+          void adminDelete(`/admin/promos/${encodeURIComponent(deletePromoId)}`)
+            .then(() => {
+              setDeletePromoId(null);
+              load();
+            })
+            .catch(() => setErr("Suppression impossible."))
+            .finally(() => setDeleteBusy(false));
+        }}
+      />
     </div>
   );
 }
