@@ -1,14 +1,10 @@
-FROM python:3.12-slim-bookworm
+FROM pytorch/pytorch:2.5.1-cpu
 
 WORKDIR /app
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends build-essential \
-  && rm -rf /var/lib/apt/lists/*
-
+# Pas d'apt-get : l'image inclut déjà les outils de build ; évite les échecs si l'horloge du runner est décalée
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
-  && pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
   && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
