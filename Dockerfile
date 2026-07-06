@@ -1,10 +1,12 @@
-FROM pytorch/pytorch:2.5.1-cpu
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 
-# Pas d'apt-get : l'image inclut déjà les outils de build ; évite les échecs si l'horloge du runner est décalée
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip \
+  && (pip install --no-cache-dir "torch==2.5.1" \
+        --index-url https://download.pytorch.org/whl/cpu \
+      || pip install --no-cache-dir "torch==2.5.1") \
   && pip install --no-cache-dir -r requirements.txt
 
 COPY . .
