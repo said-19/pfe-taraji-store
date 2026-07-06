@@ -81,9 +81,36 @@ def route_intent(message: str, *, has_user_context: bool = False) -> RoutedInten
             "takhfidh",
         )
     ):
-        return RoutedIntent(
-            ChatIntent.PROMOTIONS, 0.88, normalized_message=normalized
+        shopping_context = any(
+            w in lower
+            for w in (
+                "produit",
+                "produits",
+                "article",
+                "cherch",
+                "cherche",
+                "veux",
+                "voudrais",
+                "budget",
+                "moins de",
+                "maximum",
+                "max ",
+                "taille",
+                "montre",
+                "liste",
+                "sous ",
+                "collection",
+                "nouveaut",
+                "meilleure vente",
+                "bestseller",
+                "en promo",
+                "en promotion",
+            )
         )
+        if not shopping_context:
+            return RoutedIntent(
+                ChatIntent.PROMOTIONS, 0.88, normalized_message=normalized
+            )
 
     if any(
         w in lower

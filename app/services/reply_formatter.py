@@ -147,10 +147,32 @@ def merge_chat_reply(
     *,
     used_fallback: bool = False,
     strict_empty: bool = False,
+    max_price: float | None = None,
+    showcase: str | None = None,
 ) -> str:
     _ = used_fallback, strict_empty, user_message, llm_reply
 
-    if not hits:
-        return ""
+    if hits:
+        return _standard_product_reply()
 
-    return _standard_product_reply()
+    if max_price is not None:
+        return (
+            f"Aucun article trouvé avec un budget de {int(max_price)} TND. "
+            "Essayez un montant plus élevé ou précisez une catégorie."
+        )
+    if showcase == "promo":
+        return "Aucun produit en promotion ne correspond pour le moment."
+    if showcase == "nouveautes":
+        return "Aucune nouveauté disponible pour le moment."
+    if showcase == "bestsellers":
+        return "Aucun best-seller à afficher pour le moment."
+    if showcase == "collection":
+        return "Aucun produit trouvé dans cette collection."
+
+    cleaned = clean_client_reply(llm_reply, with_greeting=False)
+    if cleaned:
+        return cleaned
+    return (
+        "Aucun article ne correspond à votre recherche. "
+        "Précisez un produit, une catégorie ou un budget."
+    )

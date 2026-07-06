@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from app.config import Config
@@ -13,6 +14,7 @@ from app.services.order_service import OrderTrackerService
 from app.services.personalization_service import PersonalizationService
 from app.services.product_compare import ProductCompareService
 from app.services.promotion_service import PromotionService
+from app.services.catalog_list_service import CatalogListService
 from app.services.rag_service import RagChatService, format_product_context
 from app.services.color_product_search import search_products_by_derja_color
 from app.services.recommend_service import RecommendService
@@ -27,6 +29,7 @@ from app.services.derja_normalizer import (
     normalize_derja_to_fr,
     prepare_user_message,
 )
+from app.services.query_processor import parse_query
 
 _ORDER_REFERENCE_PROMPT = (
     "Bonjour cher supporter,\n\n"
@@ -174,6 +177,23 @@ class EcommerceAssistantService:
         history: list[dict[str, str]] | None = None,
     ) -> dict[str, Any]:
         k = top_k or self._config.CHAT_TOP_K
+        parsed = parse_query(message, history=history)
+        catalog = CatalogListService(self._store)
+
+        use_catalog = bool(
+            parsed.showcase
+            or parsed.max_price is not None
+            or parsed.main_category
+            or parsed.sub_category
+        )
+        if use_catalog:
+            hits = catalog.list_for_query(parsed, limit=k)
+            if hits or parsed.showcase or parsed.max_price is not None:
+                mode = f"catalog_{parsed.showcase or 'filter'}"
+                result = catalog.build_chat_result(hits, parsed, mode=mode)
+                result["ollama_available"] = self._llm.is_available()
+                return result
+
         color_result = search_products_by_derja_color(
             message,
             history=history,
@@ -187,6 +207,12 @@ class EcommerceAssistantService:
             return color_result
 
         result = self._rag.chat(message, top_k=k, history=history)
+        if not result.get("products") and parsed.max_price is not None:
+            hits = catalog.list_for_query(parsed, limit=k)
+            if hits:
+                fb = catalog.build_chat_result(hits, parsed, mode="catalog_budget_fallback")
+                fb["ollama_available"] = self._llm.is_available()
+                return fb
         result["intent"] = ChatIntent.PRODUCT_SEARCH.value
         result["mode"] = "product_rag"
         return result
@@ -254,8 +280,23 @@ class EcommerceAssistantService:
 
     def _handle_promotions(self, message: str) -> dict[str, Any]:
         payload = self._promos.list_promotions_payload()
+        parsed = parse_query(message)
+        catalog = CatalogListService(self._store)
+        parsed_promo = replace(parse_query(message), showcase="promo")
+        hits = catalog.list_for_query(parsed_promo, limit=self._config.CHAT_TOP_K)
+        products = (
+            [product_card(meta, score=score) for meta, score in hits]
+            if hits
+            else self._promos.promoted_product_cards()
+        )
+        if parsed.max_price is not None:
+            cap = float(parsed.max_price)
+            products = [p for p in products if float(p.get("price") or 0) <= cap]
         structured_reply = clean_client_reply(self._promos.format_promotions_reply())
-        products = self._promos.promoted_product_cards()
+        if parsed.max_price is not None and not products:
+            structured_reply = (
+                f"Aucune promotion avec des articles à {int(parsed.max_price)} TND ou moins."
+            )
         return {
             "reply": structured_reply,
             "intro": "",
@@ -263,6 +304,7 @@ class EcommerceAssistantService:
             "intent": ChatIntent.PROMOTIONS.value,
             "mode": "promotions",
             "promotions": payload,
+            "max_price": parsed.max_price,
             "ollama_available": self._llm.is_available(),
         }
 

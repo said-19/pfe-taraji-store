@@ -9,6 +9,7 @@ from app.services.llm_ollama import OllamaLLM
 from app.services.derja_normalizer import product_matches_color
 from app.services.reply_formatter import merge_chat_reply
 from app.services.retrieval import RetrievalService
+from app.services.query_processor import parse_query
 
 
 def format_product_context(hits: list[tuple[dict[str, Any], float]]) -> str:
@@ -39,11 +40,13 @@ class RagChatService:
         top_k: int | None = None,
     ) -> dict[str, Any]:
         k = top_k or self._config.CHAT_TOP_K
+        parsed_preview = parse_query(message, history=history)
+        use_price_fallback = parsed_preview.max_price is not None
         hits, parsed, threshold = self._retrieval.retrieve(
             message,
             top_k=k,
-            strict_catalog=True,
-            fallback_if_empty=False,
+            strict_catalog=not use_price_fallback,
+            fallback_if_empty=use_price_fallback,
             history=history,
         )
         if parsed.color:
@@ -87,6 +90,8 @@ class RagChatService:
             message,
             used_fallback=threshold.used_fallback,
             strict_empty=parsed.strict_catalog and not threshold.used_fallback,
+            max_price=parsed.max_price,
+            showcase=parsed.showcase,
         )
 
         return {

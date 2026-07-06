@@ -36,6 +36,8 @@ class ParsedQuery:
     keywords: list[str]
     normalized_from_derja: bool = False
     strict_catalog: bool = False
+    showcase: str | None = None  # promo | nouveautes | bestsellers | collection
+    collection_slug: str | None = None
 
 
 def _extract_max_price(text: str) -> tuple[str, float | None]:
@@ -129,6 +131,63 @@ def expand_query(text: str) -> str:
     return enrich_colors_for_search(base)
 
 
+def _detect_showcase(text: str) -> tuple[str | None, str | None]:
+    """Détecte bannière vitrine (promo, nouveautés, bestsellers, collection)."""
+    lower = text.lower()
+    if any(
+        w in lower
+        for w in (
+            "meilleure vente",
+            "meilleures ventes",
+            "best seller",
+            "bestseller",
+            "best-seller",
+            "top vente",
+            "plus vendu",
+            "les plus vendus",
+        )
+    ):
+        return "bestsellers", None
+    if any(
+        w in lower
+        for w in (
+            "nouveauté",
+            "nouveautes",
+            "nouveautés",
+            "nouveau produit",
+            "nouveaux produits",
+            "new arrival",
+            "nouveau",
+        )
+    ) and "promo" not in lower:
+        return "nouveautes", None
+    if any(
+        w in lower
+        for w in (
+            "en promo",
+            "en promotion",
+            "promotion",
+            "promo",
+            "soldes",
+            "réduction",
+            "reduction",
+            "offre",
+            "takhfidh",
+        )
+    ):
+        return "promo", None
+    coll_match = re.search(
+        r"(?:collection|collec)\s+([a-z0-9\u00c0-\u024f\-]+(?:\s+[a-z0-9\u00c0-\u024f\-]+){0,4})",
+        lower,
+    )
+    if coll_match:
+        slug = re.sub(r"\s+", "-", coll_match.group(1).strip())
+        return "collection", slug
+    if "collection" in lower:
+        return "collection", None
+    return None, None
+
+
 def parse_query(
     text: str,
     *,
@@ -162,6 +221,8 @@ def parse_query(
 
     keywords = [w for w in re.findall(r"\w+", cleaned.lower()) if len(w) > 2]
 
+    showcase, collection_slug = _detect_showcase(cleaned)
+
     return ParsedQuery(
         original=raw,
         expanded=expanded,
@@ -174,4 +235,6 @@ def parse_query(
         keywords=keywords,
         normalized_from_derja=derja_used,
         strict_catalog=strict_catalog,
+        showcase=showcase,
+        collection_slug=collection_slug,
     )

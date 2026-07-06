@@ -82,6 +82,70 @@ class MongoStore:
     def site_layout(self) -> Collection:
         return self._db[self._config.SITE_LAYOUT_COLLECTION]
 
+    @property
+    def product_collections(self) -> Collection:
+        return self._db["product_collections"]
+
+    @property
+    def site_bestsellers(self) -> Collection:
+        return self._db["site_bestsellers"]
+
+    def find_collection_by_slug(self, slug: str) -> dict[str, Any] | None:
+        needle = (slug or "").strip().lower()
+        if not needle:
+            return None
+        doc = self.product_collections.find_one(
+            {"slug": needle, "visible": {"$ne": False}}
+        )
+        if doc:
+            return doc
+        return self.product_collections.find_one(
+            {"slug": {"$regex": re.escape(needle), "$options": "i"}, "visible": {"$ne": False}}
+        )
+
+    def list_bestseller_skus(self) -> list[str]:
+        doc = self.site_bestsellers.find_one({"key": "default"})
+        if not doc:
+            doc = self.site_bestsellers.find_one(sort=[("updatedAt", -1)])
+        skus = doc.get("skus") if doc else []
+        return [str(s).strip() for s in (skus or []) if str(s).strip()]
+
+    def list_products_filtered(
+        self,
+        *,
+        max_price: float | None = None,
+        min_price: float | None = None,
+        main_category: str | None = None,
+        sub_category: str | None = None,
+        is_new: bool | None = None,
+        is_featured: bool | None = None,
+        skus: list[str] | None = None,
+        limit: int = 20,
+        sort_by_price_asc: bool = False,
+    ) -> list[dict[str, Any]]:
+        query: dict[str, Any] = {"visible": {"$ne": False}}
+        if skus:
+            query["sku"] = {"$in": skus}
+        if main_category:
+            query["mainCategory"] = main_category
+        if sub_category:
+            query["subCategory"] = sub_category
+        if is_new is True:
+            query["$or"] = [{"isNew": True}, {"isFeatured": True}]
+        elif is_featured is True:
+            query["isFeatured"] = True
+        price_query: dict[str, Any] = {}
+        if max_price is not None:
+            price_query["$lte"] = float(max_price)
+        if min_price is not None:
+            price_query["$gte"] = float(min_price)
+        if price_query:
+            query["price"] = price_query
+
+        sort_key = [("price", 1 if sort_by_price_asc else -1), ("soldCount", -1)]
+        cursor = self.products.find(query).sort(sort_key).limit(limit)
+        return [normalize_product(d) for d in cursor if d.get("sku")]
+
     # --- Produits ---
 
     def fetch_indexable_products(self) -> list[dict[str, Any]]:
