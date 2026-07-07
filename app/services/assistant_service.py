@@ -314,13 +314,18 @@ class EcommerceAssistantService:
 
     def _handle_support(self, message: str) -> dict[str, Any]:
         ctx = self._support.retrieve_support_context(message)
-        system = load_prompt("support_system.txt", default="Support client Taraji Store.")
-        llm_reply = self._llm.generate(
-            message,
-            ctx,
-            system_override=system,
-            context_label="POLITIQUES & AIDE",
-        )
+        if self._llm.is_available():
+            system = load_prompt(
+                "support_system.txt", default="Support client Taraji Store."
+            )
+            llm_reply = self._llm.generate(
+                message,
+                ctx,
+                system_override=system,
+                context_label="POLITIQUES & AIDE",
+            )
+        else:
+            llm_reply = self._support.static_answer(message)
         return {
             "reply": llm_reply,
             "intro": "",

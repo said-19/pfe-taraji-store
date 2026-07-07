@@ -119,8 +119,11 @@ def _is_technical(text: str) -> bool:
     return any(m in lower for m in markers)
 
 
-def _strip_catalog_artifacts(text: str) -> str:
-    """Retire SKU, liens, chemins produit et listes catalogue du texte client."""
+def _strip_catalog_artifacts(text: str, *, keep_prices: bool = False) -> str:
+    """Retire SKU, liens, chemins produit et listes catalogue du texte client.
+
+    keep_prices : conserve les montants en TND (utile pour support et suivi commande).
+    """
     cleaned = text
     cleaned = re.sub(r"https?://\S+", "", cleaned)
     cleaned = re.sub(r"\bwww\.\S+", "", cleaned)
@@ -147,8 +150,11 @@ def _strip_catalog_artifacts(text: str) -> str:
         cleaned,
         flags=re.I,
     )
-    cleaned = re.sub(r"\b\d+(?:[.,]\d+)?\s*(?:dt|dinar|tnd)\b", "", cleaned, flags=re.I)
-    cleaned = re.sub(r"^[•\-\*]\s*.+$", "", cleaned, flags=re.MULTILINE)
+    if not keep_prices:
+        cleaned = re.sub(
+            r"\b\d+(?:[.,]\d+)?\s*(?:dt|dinar|tnd)\b", "", cleaned, flags=re.I
+        )
+        cleaned = re.sub(r"^[•\-\*]\s*.+$", "", cleaned, flags=re.MULTILINE)
     cleaned = cleaned.replace("…", "").replace("...", "").replace("..", ".")
     cleaned = re.sub(r"\s{2,}", " ", cleaned)
     return cleaned.strip()
@@ -168,14 +174,14 @@ def _limit_sentences(text: str, max_sentences: int = _MAX_SENTENCES) -> str:
     return text
 
 
-def _clean_llm_reply(text: str) -> str:
+def _clean_llm_reply(text: str, *, keep_prices: bool = False) -> str:
     cleaned = text.strip()
     if not cleaned or _is_technical(cleaned):
         return ""
-    cleaned = _strip_catalog_artifacts(cleaned)
+    cleaned = _strip_catalog_artifacts(cleaned, keep_prices=keep_prices)
     if not cleaned:
         return ""
-    cleaned = _limit_sentences(cleaned)
+    cleaned = _limit_sentences(cleaned, max_sentences=4 if keep_prices else _MAX_SENTENCES)
     return cleaned.strip()
 
 
@@ -188,12 +194,21 @@ def format_product_block(_hits: list[tuple[dict[str, Any], float]]) -> str:
     return ""
 
 
-def clean_client_reply(text: str, *, with_greeting: bool = True) -> str:
-    """Texte court affiché au client : sans SKU, liens ni pointillés."""
-    cleaned = _clean_llm_reply(text)
+def clean_client_reply(
+    text: str, *, with_greeting: bool = True, keep_prices: bool = False
+) -> str:
+    """Texte court affiché au client : sans SKU, liens ni pointillés.
+
+    keep_prices : conserve les montants en TND (support, suivi commande).
+    """
+    cleaned = _clean_llm_reply(text, keep_prices=keep_prices)
     if not cleaned:
         return ""
     return _ensure_supporter_greeting(cleaned) if with_greeting else cleaned
+
+
+# Modes où les montants en TND doivent rester visibles (frais, total, remboursement)
+_PRICE_SAFE_MODES = {"support", "order_tracking", "promotions", "compare"}
 
 
 def _merge_product_reply_with_extra(base: str, extra: str) -> str:
@@ -212,6 +227,7 @@ def finalize_chat_response(result: dict[str, Any]) -> dict[str, Any]:
     """
     out = dict(result)
     products = out.get("products") or []
+    keep_prices = out.get("mode") in _PRICE_SAFE_MODES
 
     if products:
         base = build_product_reply_from_result(out)
@@ -229,7 +245,7 @@ def finalize_chat_response(result: dict[str, Any]) -> dict[str, Any]:
         out["intro"] = ""
         return out
 
-    reply = clean_client_reply(str(out.get("reply") or ""))
+    reply = clean_client_reply(str(out.get("reply") or ""), keep_prices=keep_prices)
     if not reply:
         reply = merge_chat_reply(
             "",
@@ -244,7 +260,9 @@ def finalize_chat_response(result: dict[str, Any]) -> dict[str, Any]:
     out["reply"] = reply
     intro = out.get("intro")
     if intro is not None:
-        out["intro"] = clean_client_reply(str(intro), with_greeting=False)
+        out["intro"] = clean_client_reply(
+            str(intro), with_greeting=False, keep_prices=keep_prices
+        )
     return out
 
 
