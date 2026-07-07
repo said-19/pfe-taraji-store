@@ -26,9 +26,10 @@ const QUICK_PROMPTS_GUEST = [
 ];
 
 const EMPTY_CATALOG_REPLY =
-  "Aucun article ne correspond à votre recherche. Essayez un autre mot-clé, une catégorie ou un budget plus élevé.";
+  "Aucun article ne correspond à votre recherche. Essayez un autre mot-clé, une catégorie ou un budget en TND.";
 
-const PRODUCT_REPLY_INTRO = "Voici les articles les plus proches de votre recherche :";
+const FALLBACK_PRODUCT_REPLY =
+  "Voici une sélection d'articles correspondant à votre recherche :";
 
 const QUICK_PROMPTS_AUTH = [
   "Maillot domicile taille L",
@@ -121,7 +122,7 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
         {!isUser && hasProducts && msg.products ? (
           <>
             <p className="mb-2 whitespace-pre-wrap text-sm text-zinc-800">
-              {PRODUCT_REPLY_INTRO}
+              {msg.content?.trim() || FALLBACK_PRODUCT_REPLY}
             </p>
             <ProductSuggestions products={msg.products} />
           </>
@@ -194,10 +195,10 @@ export function TarajiChatWidget() {
         setMessages((prev) => {
           const hasProducts = Boolean(res.products?.length);
           const hasReply = Boolean(res.reply?.trim());
-          const content = hasProducts
-            ? PRODUCT_REPLY_INTRO
-            : hasReply
-              ? res.reply!
+          const content = hasReply
+            ? res.reply!
+            : hasProducts
+              ? FALLBACK_PRODUCT_REPLY
               : EMPTY_CATALOG_REPLY;
           return [
             ...prev,
