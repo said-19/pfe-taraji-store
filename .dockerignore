@@ -5,10 +5,20 @@ __pycache__
 .env
 .env.*
 .git
+.gitignore
+README.md
+.pytest_cache
+.mypy_cache
+*.log
+
+# Training / scripts (non nécessaires en prod Docker)
+app/training/
+scripts/
 data/faiss.index
 data/metadata.json
 data/index_manifest.json
 data/models
-*.log
-.pytest_cache
-.mypy_cache
+data/bm25_corpus.json
+
+# Fichiers dev lourds
+requirements.txt

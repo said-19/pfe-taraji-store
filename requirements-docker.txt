@@ -1,0 +1,13 @@
+# Dépendances runtime Docker (sans training : datasets, pandas, langchain-community)
+flask>=3.0.0
+flask-cors>=4.0.0
+python-dotenv>=1.0.0
+pymongo>=4.6.0
+langchain-ollama>=0.2.0
+sentence-transformers>=3.0.0,<4.0.0
+faiss-cpu>=1.8.0
+numpy>=1.26.0,<3.0.0
+requests>=2.31.0
+gunicorn>=22.0.0
+pydantic>=2.0.0
+rank-bm25>=0.2.2
