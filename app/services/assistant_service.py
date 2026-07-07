@@ -294,8 +294,12 @@ class EcommerceAssistantService:
             products = [p for p in products if float(p.get("price") or 0) <= cap]
         structured_reply = clean_client_reply(self._promos.format_promotions_reply())
         if parsed.max_price is not None and not products:
-            structured_reply = (
-                f"Aucune promotion avec des articles à {int(parsed.max_price)} TND ou moins."
+            structured_reply = merge_chat_reply(
+                "",
+                [],
+                message,
+                max_price=parsed.max_price,
+                showcase="promo",
             )
         return {
             "reply": structured_reply,
@@ -351,7 +355,7 @@ class EcommerceAssistantService:
 
         tracked = self._orders.track(order_number=ref)
         if not tracked.get("found"):
-            reply = (
+            reply = clean_client_reply(
                 f"Aucune commande trouvée pour la référence « {ref} ». "
                 "Vérifiez le numéro dans votre e-mail de confirmation."
             )
@@ -416,9 +420,10 @@ class EcommerceAssistantService:
     def _handle_marketing_hint(self, message: str) -> dict[str, Any]:
         return {
             "reply": (
-                "La génération de campagnes marketing se fait via l'API "
-                "POST /marketing/campaign (segment, mot-clé produit, période). "
-                "Exemple : clients ayant acheté des sneakers il y a 6 mois."
+                "Bonjour cher supporter,\n\n"
+                "Les campagnes marketing (newsletter, relances clients) sont gérées "
+                "par l'équipe admin Taraji Store. Dites-moi plutôt ce que vous cherchez "
+                "dans le catalogue : maillot, survêtement, accessoire ou promo."
             ),
             "intro": "",
             "products": [],

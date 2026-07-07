@@ -13,7 +13,7 @@ from app.services.derja_normalizer import (
 )
 from app.services.indexer import ProductIndexer
 from app.services.mongo_store import MongoStore
-from app.services.reply_formatter import PRODUCT_REPLY_INTRO
+from app.services.reply_formatter import build_product_reply, merge_chat_reply
 
 
 def search_products_by_derja_color(
@@ -58,7 +58,14 @@ def search_products_by_derja_color(
 
     if not products:
         return {
-            "reply": "",
+            "reply": merge_chat_reply(
+                "",
+                [],
+                message,
+                color_fr=color_fr,
+                main_category=None,
+                sub_category=None,
+            ),
             "intro": "",
             "intent": "product_search",
             "mode": "color_catalog",
@@ -81,7 +88,11 @@ def search_products_by_derja_color(
     hits = [(meta, score) for meta, score in ranked]
 
     return {
-        "reply": PRODUCT_REPLY_INTRO if hits else "",
+        "reply": build_product_reply(
+            count=len(hits),
+            color_fr=color_fr,
+            mode="color_catalog",
+        ),
         "intro": "",
         "intent": "product_search",
         "mode": "color_catalog",

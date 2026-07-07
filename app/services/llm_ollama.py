@@ -110,10 +110,11 @@ class OllamaLLM:
     def _fallback_reply(user_message: str, context: str) -> str:
         if context.strip():
             return (
-                "Bonjour cher supporter. "
+                "Bonjour cher supporter,\n\n"
                 "Voici une sélection adaptée à votre demande sur Taraji Store."
             )
         return (
-            "Bonjour cher supporter. "
-            "Le service est temporairement limité. Réessayez dans quelques instants."
+            "Bonjour cher supporter,\n\n"
+            "Le service est temporairement limité. Reformulez votre question "
+            "avec un produit ou une catégorie, ou réessayez dans quelques instants."
         )

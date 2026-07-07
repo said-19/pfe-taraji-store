@@ -84,6 +84,12 @@ class RagChatService:
             llm_reply = ""
         else:
             llm_reply = ""
+            if self._llm.is_available():
+                llm_reply = self._llm.generate(
+                    enriched_message,
+                    "Le client cherche un produit du catalogue Taraji Store.",
+                    context_label="AIDE RECHERCHE CATALOGUE",
+                )
         reply = merge_chat_reply(
             llm_reply,
             hits,
@@ -92,6 +98,10 @@ class RagChatService:
             strict_empty=parsed.strict_catalog and not threshold.used_fallback,
             max_price=parsed.max_price,
             showcase=parsed.showcase,
+            color_fr=parsed.color_fr,
+            main_category=parsed.main_category,
+            sub_category=parsed.sub_category,
+            mode="product_rag",
         )
 
         return {

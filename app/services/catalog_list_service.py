@@ -6,6 +6,7 @@ from app.models.product import product_card
 from app.services.mongo_store import MongoStore
 from app.services.promotion_service import PromotionService
 from app.services.query_processor import ParsedQuery
+from app.services.reply_formatter import merge_chat_reply
 
 
 class CatalogListService:
@@ -195,21 +196,15 @@ class CatalogListService:
             label = f"{label}_budget_{int(parsed.max_price)}"
         reply = ""
         if not products:
-            if parsed.max_price is not None:
-                reply = (
-                    f"Aucun article trouvé dans ce rayon avec un budget de "
-                    f"{int(parsed.max_price)} TND. Essayez un budget plus élevé."
-                )
-            elif parsed.showcase == "promo":
-                reply = "Aucun produit en promotion ne correspond pour le moment."
-            elif parsed.showcase == "nouveautes":
-                reply = "Aucune nouveauté disponible pour le moment."
-            elif parsed.showcase == "bestsellers":
-                reply = "Le classement meilleures ventes est vide pour le moment."
-            elif parsed.showcase == "collection":
-                reply = "Cette collection ne contient pas de produits visibles."
-            else:
-                reply = "Aucun produit ne correspond à ces critères."
+            reply = merge_chat_reply(
+                "",
+                [],
+                parsed.original or "",
+                max_price=parsed.max_price,
+                showcase=parsed.showcase,
+                main_category=parsed.main_category,
+                sub_category=parsed.sub_category,
+            )
 
         return {
             "reply": reply,
